@@ -1,0 +1,42 @@
+name: Build 24H241
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: sw_vers; clang --version; xcrun --sdk macosx --show-sdk-version
+      - name: WPA2 and supervisor tests
+        run: bash tests/run.sh
+      - name: Channel tests
+        run: bash tests/native/run.sh
+      - name: Build for 24H241
+        run: |
+          set -o pipefail
+          ABI=24H241 bash build.sh 2>&1 | tee build.log
+      - name: Package
+        run: |
+          cd out
+          ditto -c -k --norsrc --keepParent WTLWireless.kext ../WTLWireless-24H241-${{ matrix.os }}.zip
+          cp undefined-*.txt ../ ; cd ..
+          shasum -a 256 WTLWireless-24H241-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WTLWireless-24H241-${{ matrix.os }}
+          path: |
+            WTLWireless-24H241-*.zip
+            build.log
+            undefined-*.txt
+          if-no-files-found: error

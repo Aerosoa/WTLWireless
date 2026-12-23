@@ -704,7 +704,7 @@ uint8_t *WTLWireless::assocIes(uint8_t *p, bool ht) {
     const uint8_t *apRates = nullptr, *apExtRates = nullptr;
     for (const uint8_t *ie = tgtIe, *end = tgtIe + tgtIeLen; ie + 2 <= end && ie + 2 + ie[1] <= end; ie += 2 + ie[1]) {
         if (ie[0] == 1 && ie[1] <= 8) apRates = ie;
-        else if (ie[0] == 50) apExtRates = ie;
+        else if (ie[0] == 50 && ie[1] <= 16) apExtRates = ie;   // bounded: sendAssoc's frame buffer is 320 bytes
     }
     if (apRates) {
         memcpy(p, apRates, (size_t)(2 + apRates[1]));
